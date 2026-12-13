@@ -11,36 +11,31 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
 
-      - name: Set up Node.js 16.20.2
-        uses: actions/setup-node@v3
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
         with:
-          node-version: "16.20.2"
+          node-version: "24"
 
       - name: Install dependencies
-        run: |
-          cd frontend
-          npm install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint frontend code
+        working-directory: frontend
+        run: npm run lint
 
       - name: Build JS Bundle
-        run: |
-          cd frontend
-          npm run build
-          cd $GITHUB_WORKSPACE
+        working-directory: frontend
+        run: npm run build
 
-      - name: Generate checksums
+      - name: Verify committed bundles match the sources
         run: |
+          git diff --exit-code -- script.module.web-pdb/libs/web_pdb/static
           cd script.module.web-pdb/libs/web_pdb/static
           echo "SHA256 hashes for minified files:"
-          sha256sum bundle.min.js | tee bundle.min.js.sha256
-          sha256sum styles.min.css | tee styles.min.css.sha256
-          cd $GITHUB_WORKSPACE
-          git config user.name "$GITHUB_REPOSITORY_OWNER"
-          git config user.email "roman1972@gmail.com"
-          git add script.module.web-pdb/libs/web_pdb/static/bundle.min.js.sha256
-          git add script.module.web-pdb/libs/web_pdb/static/styles.min.css.sha256
-          git commit -m "Add compiled static files"
+          sha256sum bundle.min.js styles.min.css
 
   publish:
     needs:
@@ -49,9 +44,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v5
     - name: Set up Python 3.11
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v6
       with:
         python-version: "3.11"
     - name: Install addon checker
